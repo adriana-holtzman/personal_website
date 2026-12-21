@@ -14,7 +14,7 @@ async function loadPage(page) {
     if (page === "blog") loadBlogList();
 
     // LOAD GALLERY IF CONSUMED --------------------------------------------------
-    else if (page === "media_consumed") {
+    else if (page === "consume") {
 
         // Small delay to ensure DOM is ready
         setTimeout(() => {
@@ -43,64 +43,36 @@ buttons.forEach(button => {
 
 
 
-// DISPLAY NOW PLAYING (ListenBrainz) ------------------------------
-// ListenBrainz is free and needs no API key. Covers come from the Cover Art Archive.
+// DISPLAY NOW PLAYING (Spotify, through my Cloudflare Worker) ---------
+// The Worker holds the Spotify login and returns just the song + cover.
+// Its code lives in ../spotify-relay/worker.js (not part of this site).
 
-const listenbrainzUser = "adrianah";
-const listenbrainzApi = `https://api.listenbrainz.org/1/user/${listenbrainzUser}`;
+const nowPlayingUrl = "https://now-playing.adrianaholtzman6.workers.dev/";
 
 let lastTrackId = null;
-
-// the album cover link, if ListenBrainz knows which album the track is from
-function coverUrl(track) {
-    const mapping = track.mbid_mapping;
-    if (mapping?.caa_release_mbid && mapping?.caa_id) {
-        return `https://coverartarchive.org/release/${mapping.caa_release_mbid}/${mapping.caa_id}-250.jpg`;
-    }
-    const info = track.additional_info || {};
-    const releaseId = info.release_mbid || info.lastfm_release_mbid;
-    return releaseId ? `https://coverartarchive.org/release/${releaseId}/front-250` : null;
-}
-
-async function getLatestListen() {
-    // something playing right now?
-    const nowRes = await fetch(`${listenbrainzApi}/playing-now`);
-    if (!nowRes.ok) throw new Error(`playing-now failed: ${nowRes.status}`);
-    const now = (await nowRes.json()).payload.listens[0];
-    if (now) return { track: now.track_metadata, playingNow: true };
-
-    // otherwise the last thing listened to
-    const lastRes = await fetch(`${listenbrainzApi}/listens?count=1`);
-    if (!lastRes.ok) throw new Error(`listens failed: ${lastRes.status}`);
-    const last = (await lastRes.json()).payload.listens[0];
-    return last ? { track: last.track_metadata, playingNow: false } : null;
-}
 
 async function updateNowPlaying() {
     const trackText = document.getElementById("track");
     const albumArt = document.getElementById("album-art");
 
     try {
-        const latest = await getLatestListen();
-        if (!latest) return;
+        const res = await fetch(nowPlayingUrl);
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `status ${res.status}`);
+        if (!data.track) return; // nothing played yet
 
-        const { track, playingNow } = latest;
-        const name = track.track_name;
-        const artist = track.artist_name;
-
-        const trackId = `${artist}-${name}-${playingNow}`;
+        const trackId = `${data.artist}-${data.track}-${data.playing}`;
         if (trackId === lastTrackId) return; // no change, don't touch the page
         lastTrackId = trackId;
 
-        trackText.textContent = playingNow
-            ? `\u266B listening to ${name} by ${artist}`
-            : `\u266B last listened to ${name} by ${artist}`;
+        trackText.textContent = data.playing
+            ? `\u266B listening to ${data.track} by ${data.artist}`
+            : `\u266B last listened to ${data.track} by ${data.artist}`;
 
-        const cover = coverUrl(track);
-        if (cover) {
-            albumArt.onerror = () => { albumArt.hidden = true; }; // no cover in the archive
+        if (data.cover) {
+            albumArt.onerror = () => { albumArt.hidden = true; };
             albumArt.onload = () => { albumArt.hidden = false; };
-            albumArt.src = cover;
+            albumArt.src = data.cover;
         } else {
             albumArt.hidden = true;
         }
@@ -113,9 +85,9 @@ async function updateNowPlaying() {
     }
 }
 
-// load right away, then check every 30 seconds
+// load right away, then check every 15 seconds (the Worker caches for 10, so max ~25s behind)
 updateNowPlaying();
-setInterval(updateNowPlaying, 30000);
+setInterval(updateNowPlaying, 15000);
 
 // DISPLAY CURRENT TIME ---------------------------------------------------------
 
