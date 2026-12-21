@@ -170,7 +170,7 @@ label {
 }
 
 .left-column-content {
-    background-color: #ffe079b1;
+    background-color: #ff4e9839;
     border-radius: 30px;
     padding: 15px;
     margin-bottom: 15px;
@@ -240,8 +240,7 @@ label {
 
     overflow-y: auto;
 
-    background-color: #ff4e9839;
-    /* background-color: #ffe079b1; */
+    /* no background: the content sits right on the page */
     border-radius: 30px;
 }
 
@@ -249,28 +248,7 @@ label {
     max-width: 100%;
 }
 
-/* ******************* HOME CARDS (update log, to do, links) ******************* */
-
-.home-cards {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 15px;
-    margin-top: 25px;
-}
-
-.home-card {
-    flex: 1 1 220px;
-    max-width: 320px;
-    background-color: #ffe079b1;
-    border-radius: 30px;
-    padding: 15px;
-}
-
-.update-log, .to-do {
-    max-height: 200px;
-    overflow-y: auto;
-}
+/* ******************* HOME (links) ******************* */
 
 .home-links a {
     background: #ffcf37;   
@@ -292,7 +270,7 @@ label {
 }
 
 #left-toggle {
-    --tab-color: #ffe079b1;  /* same as the box */
+    --tab-color: #ff4e9839;  /* same as the box */
     --curve: 10px;           /* size of the curved joins above and below the tab */
 
     position: absolute;
