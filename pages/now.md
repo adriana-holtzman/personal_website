@@ -4,7 +4,7 @@
   live song and clock go: each needs its own line, and can be moved or removed.
 -->
 
-### The mind of Adriana
+### The mind of Adriana 💥
 
 {{now-playing}}
 
