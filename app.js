@@ -11,6 +11,7 @@ async function loadPage(page) {
     content.innerHTML = marked.parse(md);
 
     if (page === "blog") loadBlogList();
+    else if (page === "create") loadProjectsMap();
     else if (page === "consume") {
         makeChart(content);
         initGallery(); // does nothing while the gallery is commented out in consume.md
@@ -309,6 +310,366 @@ async function loadPost(filename) {
       </article>
       <div class="signature">♡ adriana</div>
     `;
+}
+
+// MAKES: PROJECTS IN 3D ---------------------------------------------------------
+// projects live in projects/*.md (listed in projects/projects.json).
+// each project floats in a box whose three axes are its scales (0-10).
+
+function parseProject(slug, md) {
+    const meta = {};
+    const header = md.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (header) {
+        for (const line of header[1].split("\n")) {
+            const colon = line.indexOf(":");
+            if (colon > 0) meta[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
+        }
+        md = md.slice(header[0].length);
+    }
+
+    // "## heading" sections become tabs; anything before the first one is the intro
+    const pieces = md.split(/^## (.*)$/m);
+    const tabs = [];
+    for (let i = 1; i < pieces.length; i += 2) {
+        tabs.push({ name: pieces[i].trim(), md: pieces[i + 1] || "" });
+    }
+
+    return {
+        slug,
+        title: meta.title || slug,
+        year: meta.year || "",
+        cover: meta.cover || "",
+        topics: (meta.topics || "").split(",").map(t => t.trim()).filter(Boolean),
+        skills: (meta.skills || "").split(",").map(t => t.trim()).filter(Boolean),
+        // any "word-word: number" line is a scale, e.g. digital-physical: 3
+        scales: Object.entries(meta)
+            .filter(([key, value]) => key.includes("-") && value !== "" && !isNaN(value))
+            .map(([key, value]) => ({ ends: key.split("-"), value: Number(value) })),
+        intro: pieces[0],
+        tabs,
+    };
+}
+
+// which end of a scale each skill belongs to, e.g. { singing: "audio" }
+let skillEnds = {};
+
+async function loadProjects() {
+    const skillFile = await (await fetch("projects/skills.json")).json();
+    skillEnds = {};
+    for (const [end, skills] of Object.entries(skillFile)) {
+        if (Array.isArray(skills)) skills.forEach(skill => { skillEnds[skill] = end; });
+    }
+
+    const slugs = await (await fetch("projects/projects.json")).json();
+    return Promise.all(slugs.map(async slug => {
+        const md = await (await fetch(`projects/${slug}.md`)).text();
+        return parseProject(slug, md);
+    }));
+}
+
+// the soft colored blob in the middle of the box: projects behind it look hazier.
+// tune these freely:
+const CENTER_BLOB = {
+    radius: 1.15,      // size, in box units (1 = the box's center to a face)
+    opacity: 0.55,     // 0 = invisible, 1 = solid in the middle
+    colors: ["#ff4e98", "#ffe079"],   // ombre from the center outward (pink, then yellow)
+};
+
+// which scale goes on which axis (first word = the low end, at 0)
+const AXES = {
+    x: ["digital", "physical"],     // left to right
+    y: ["engineer", "artist"],      // bottom to top
+    z: ["audio", "visual"],         // back to front
+};
+
+function scoreOn(project, [low, high]) {
+    const scale = project.scales.find(s => s.ends[0] === low && s.ends[1] === high);
+    const value = scale ? Math.min(10, Math.max(0, scale.value)) : 5;  // unscored = middle
+    return value / 5 - 1;   // 0..10  ->  -1..1
+}
+
+async function loadProjectsMap() {
+    const map = document.getElementById("projects-map");
+    if (!map) return;
+
+    const projects = await loadProjects();
+    const points = projects.map(p => ({ p, x: scoreOn(p, AXES.x), y: scoreOn(p, AXES.y), z: scoreOn(p, AXES.z) }));
+
+    // the box's 8 corners and 12 edges, plus the 6 axis-end labels
+    const corners = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push({ x, y, z });
+    const edges = [];
+    corners.forEach((a, i) => corners.forEach((b, j) => {
+        const differ = (a.x !== b.x) + (a.y !== b.y) + (a.z !== b.z);
+        if (j > i && differ === 1) edges.push([a, b]);
+    }));
+    const ends = [
+        { text: AXES.x[0], x: -1.7, y: 0, z: 0 },   { text: AXES.x[1], x: 1.7, y: 0, z: 0 },   // halfway up the walls
+        { text: AXES.y[0], x: 0, y: -1.2, z: 0 },   { text: AXES.y[1], x: 0, y: 1.2, z: 0 },
+        { text: AXES.z[0], x: 0, y: 0, z: -1.7 },   { text: AXES.z[1], x: 0, y: 0, z: 1.7 },
+    ];
+
+    map.innerHTML = `
+        <svg class="space-lines"></svg>
+        <div class="space-blob"></div>
+        ${ends.map(e => `<span class="space-axis">${e.text}</span>`).join("")}
+        ${points.map(({ p }) => `
+            <button class="space-project" data-slug="${p.slug}">
+                <span class="space-thumb">${p.cover ? `<img src="${p.cover}" alt="">` : `<span class="space-initial">${p.title[0]}</span>`}</span>
+                <span class="space-title">${p.title}</span>
+            </button>`).join("")}
+        <span class="space-hint">drag to turn</span>`;
+
+    const svg = map.querySelector(".space-lines");
+    const axisLabels = [...map.querySelectorAll(".space-axis")];
+    const stars = [...map.querySelectorAll(".space-project")];
+    const blob = map.querySelector(".space-blob");
+    const [inner, outer] = CENTER_BLOB.colors;
+    blob.style.background = `radial-gradient(circle, ${inner} 0%, ${outer} 40%, ${outer}66 58%, ${outer}00 72%)`;
+    blob.style.opacity = CENTER_BLOB.opacity;
+
+    let yaw = -0.6, pitch = 0.35;           // current rotation
+    let spinning = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // rotate a point and add a little perspective; result is unscaled (about -2..2)
+    function rotate({ x, y, z }, turn, tilt) {
+        const x1 = x * Math.cos(turn) + z * Math.sin(turn);
+        const z1 = -x * Math.sin(turn) + z * Math.cos(turn);
+        const y1 = y * Math.cos(tilt) - z1 * Math.sin(tilt);
+        const z2 = y * Math.sin(tilt) + z1 * Math.cos(tilt);
+        const depth = 6 / (6 - z2);           // > 1 is closer to you
+        return { sx: x1 * depth, sy: y1 * depth, depth, z: z2 };
+    }
+
+    // how big the box can be so its corners and labels stay inside the map
+    // at ANY turn for the current tilt (so it doesn't zoom while spinning)
+    // fit the corners, plus the wall labels sideways (they stick out past the box)
+    let fitFor = null, fitScale = 1;
+    function fit(w, h) {
+        const key = `${w}x${h}x${pitch.toFixed(3)}`;
+        if (key === fitFor) return fitScale;
+        let maxX = 0, maxY = 0;
+        for (let k = 0; k < 36; k++) {
+            for (const pt of corners) {
+                const r = rotate(pt, (k / 36) * 2 * Math.PI, pitch);
+                maxX = Math.max(maxX, Math.abs(r.sx));
+                maxY = Math.max(maxY, Math.abs(r.sy));
+            }
+            for (const pt of ends) {
+                maxX = Math.max(maxX, Math.abs(rotate(pt, (k / 36) * 2 * Math.PI, pitch).sx));
+            }
+        }
+        fitScale = Math.min((w / 2 - 80) / maxX, (h / 2 - 30) / maxY);  // margins leave room for the labels
+        fitFor = key;
+        return fitScale;
+    }
+
+    function project(pt) {
+        const w = map.clientWidth, h = map.clientHeight;
+        const scale = fit(w, h);
+        const r = rotate(pt, yaw, pitch);
+        return { left: w / 2 + r.sx * scale, top: h / 2 - r.sy * scale, depth: r.depth, z: r.z };
+    }
+
+    function draw() {
+        const floorLines = points.map(pt => {
+            const a = project(pt), b = project({ ...pt, y: -1 });
+            return `<line class="drop" x1="${a.left}" y1="${a.top}" x2="${b.left}" y2="${b.top}"></line>`;
+        });
+        svg.innerHTML = edges.map(([a, b]) => {
+            const p1 = project(a), p2 = project(b);
+            return `<line x1="${p1.left}" y1="${p1.top}" x2="${p2.left}" y2="${p2.top}"></line>`;
+        }).join("") + floorLines.join("");
+
+        // the blob sits at the center, between the back half and the front half
+        const middle = project({ x: 0, y: 0, z: 0 });
+        const size = CENTER_BLOB.radius * fitScale * middle.depth * 2 / 0.72;  // gradient fades out at 72%
+        blob.style.width = blob.style.height = `${size}px`;
+        blob.style.transform = `translate(${middle.left - size / 2}px, ${middle.top - size / 2}px)`;
+
+        ends.forEach((end, i) => {
+            const at = project(end);
+            axisLabels[i].style.transform = `translate(${at.left}px, ${at.top}px) translate(-50%, -50%)`;
+            // layered by depth like the projects: far labels go behind the blob and fade
+            axisLabels[i].style.zIndex = Math.round(at.z * 100) + 200;
+            axisLabels[i].style.opacity = (0.35 + 0.65 * (at.z + 1.7) / 3.4).toFixed(2);
+        });
+
+        points.forEach((pt, i) => {
+            const at = project(pt);
+            const star = stars[i];
+            star.style.transform = `translate(${at.left}px, ${at.top}px) translate(-50%, -26px) scale(${at.depth.toFixed(3)})`;
+            star.style.zIndex = Math.round(at.z * 100) + 200;
+            star.style.opacity = (0.55 + 0.45 * (at.z + 1.7) / 3.4).toFixed(2);
+        });
+    }
+
+    // slow turn until someone grabs it; stops when you leave the page
+    function tick() {
+        if (!map.isConnected) return;
+        if (spinning) { yaw += 0.003; draw(); }
+        requestAnimationFrame(tick);
+    }
+
+    // drag to rotate (a short click still opens a project)
+    let dragFrom = null, dragged = false;
+    map.addEventListener("pointerdown", e => {
+        dragFrom = { x: e.clientX, y: e.clientY, yaw, pitch };
+        dragged = false;
+        spinning = false;
+    });
+    window.addEventListener("pointermove", e => {
+        if (!dragFrom || !map.isConnected) return;
+        const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) dragged = true;
+        yaw = dragFrom.yaw + dx * 0.008;
+        pitch = Math.max(-0.9, Math.min(0.9, dragFrom.pitch + dy * 0.008));   // don't tip over too far
+        draw();
+    });
+    window.addEventListener("pointerup", () => { dragFrom = null; });
+
+    stars.forEach(star => star.addEventListener("click", () => {
+        if (dragged) return;
+        openProject(projects.find(p => p.slug === star.dataset.slug));
+    }));
+
+    draw();
+    tick();
+
+    buildProjectsIndex(projects, stars);
+}
+
+// SIDEBAR: SEARCH + A-Z LIST OF PROJECTS ----------------------------------------
+// search looks at everything about a project. besides its words, a project also
+// "is" the scale ends its skills are filed under and the ends it scores strongly on,
+// so searching "audio" or "physical" finds the right things.
+
+function searchTerms(project) {
+    const terms = [];
+    const add = (text, weight) => String(text).toLowerCase().split(/[^a-z0-9]+/)
+        .filter(Boolean).forEach(word => terms.push({ word, weight }));
+
+    add(project.title, 3);
+    project.topics.forEach(t => add(t, 3));
+    project.skills.forEach(skill => {
+        add(skill, 3);
+        if (skillEnds[skill]) add(skillEnds[skill], 2);
+    });
+    project.scales.forEach(({ ends, value }) => {
+        if (value <= 3) add(ends[0], 2);
+        if (value >= 7) add(ends[1], 2);
+    });
+    add(project.intro, 1);
+    project.tabs.forEach(tab => { add(tab.name, 1); add(tab.md, 1); });
+    return terms;
+}
+
+function searchProjects(projects, query) {
+    const words = query.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1);
+    return projects
+        .map(project => {
+            const terms = project.terms ||= searchTerms(project);
+            let score = 0;
+            for (const word of words) {
+                // best match for this word: whole word counts more than a prefix ("sew" -> sewing)
+                let best = 0;
+                for (const term of terms) {
+                    if (term.word === word) best = Math.max(best, term.weight * 2);
+                    else if (term.word.startsWith(word)) best = Math.max(best, term.weight);
+                }
+                if (!best) return { project, score: 0 };   // every word has to match somewhere
+                score += best;
+            }
+            return { project, score };
+        })
+        .filter(r => r.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map(r => r.project);
+}
+
+function buildProjectsIndex(projects, stars) {
+    const index = document.getElementById("projects-index");
+    if (!index) return;
+
+    const byTitle = [...projects].sort((a, b) => a.title.localeCompare(b.title));
+    index.innerHTML = `
+        <input type="search" class="projects-search" placeholder="search projects…" aria-label="search projects">
+        <p class="projects-count"></p>
+        <ul class="projects-list"></ul>`;
+
+    const input = index.querySelector(".projects-search");
+    const list = index.querySelector(".projects-list");
+    const count = index.querySelector(".projects-count");
+    const starFor = slug => stars.find(star => star.dataset.slug === slug);
+
+    function show() {
+        const query = input.value.trim();
+        const results = query ? searchProjects(projects, query) : byTitle;
+        count.textContent = query ? `${results.length} found` : `${projects.length} projects, a–z`;
+        list.innerHTML = results.map(p => `<li><button data-slug="${p.slug}">${p.title}</button></li>`).join("")
+            || `<li class="projects-none">nothing yet</li>`;
+
+        // fade the projects in 3D that don't match
+        const matching = new Set(results.map(p => p.slug));
+        stars.forEach(star => star.classList.toggle("dim", query !== "" && !matching.has(star.dataset.slug)));
+
+        list.querySelectorAll("button").forEach(button => {
+            const slug = button.dataset.slug;
+            button.addEventListener("click", () => openProject(projects.find(p => p.slug === slug)));
+            button.addEventListener("mouseenter", () => starFor(slug)?.classList.add("glow"));
+            button.addEventListener("mouseleave", () => starFor(slug)?.classList.remove("glow"));
+        });
+    }
+
+    input.addEventListener("input", show);
+    show();
+}
+
+function openProject(project) {
+    // the project's skills, filed under the scale end they belong to
+    const skillsAt = end => project.skills.filter(skill => skillEnds[skill] === end)
+        .map(skill => `<span class="skill">${skill}</span>`).join("");
+    const placedEnds = project.scales.flatMap(scale => scale.ends);
+    const otherSkills = project.skills.filter(skill => !placedEnds.includes(skillEnds[skill]));
+
+    const scales = project.scales.map(({ ends, value }) => `
+        <div class="scale">
+            <span class="scale-end">${ends[0]}</span>
+            <span class="scale-track"><span class="scale-dot" style="left:${Math.min(10, Math.max(0, value)) * 10}%"></span></span>
+            <span class="scale-end">${ends[1]}</span>
+            <span class="scale-skills">${skillsAt(ends[0])}</span>
+            <span></span>
+            <span class="scale-skills">${skillsAt(ends[1])}</span>
+        </div>`).join("") +
+        (otherSkills.length
+            ? `<div class="other-skills">skills: ${otherSkills.map(skill => `<span class="skill">${skill}</span>`).join("")}</div>`
+            : "");
+
+    const tabButtons = project.tabs.map((tab, i) =>
+        `<button class="project-tab${i === 0 ? " active" : ""}" data-tab="${i}">${tab.name}</button>`).join("");
+    const tabPanels = project.tabs.map((tab, i) =>
+        `<div class="project-panel" data-tab="${i}"${i === 0 ? "" : " hidden"}>${marked.parse(tab.md)}</div>`).join("");
+
+    content.innerHTML = `
+        <button onclick="loadPage('create')">← makes</button>
+        <article class="project">
+            <h2>${project.title} <span class="project-year">${project.year}</span></h2>
+            <div class="project-topics">${project.topics.map(t => `<span>${t}</span>`).join("")}</div>
+            <div class="project-intro">${marked.parse(project.intro)}</div>
+            <div class="scales">${scales}</div>
+            <div class="project-tabs">${tabButtons}</div>
+            ${tabPanels}
+        </article>`;
+
+    content.querySelectorAll(".project-tab").forEach(button => {
+        button.addEventListener("click", () => {
+            content.querySelectorAll(".project-tab").forEach(b => b.classList.toggle("active", b === button));
+            content.querySelectorAll(".project-panel").forEach(panel => {
+                panel.hidden = panel.dataset.tab !== button.dataset.tab;
+            });
+        });
+    });
+    content.scrollTop = 0;
 }
 
 // LOAD MEDIA GALLERY ---------------------------------------------------------

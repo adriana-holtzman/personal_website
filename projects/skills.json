@@ -1,0 +1,29 @@
+{
+    "_how": "each skill belongs to one end of a scale. add skills under the end they fit; a project lists its skills in its header",
+    "digital": [
+        "web dev"
+    ],
+    "physical": [
+        "sewing",
+        "alterations",
+        "quilting",
+        "embroidery",
+        "jewelry"
+    ],
+    "engineer": [
+        "programming",
+        "soldering"
+    ],
+    "artist": [
+        "writing",
+        "songwriting"
+    ],
+    "audio": [
+        "singing",
+        "audio recording"
+    ],
+    "visual": [
+        "graphic design",
+        "photography"
+    ]
+}

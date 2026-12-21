@@ -550,6 +550,306 @@ body.animate-drawer .left-column {
     max-width: 200px;
 }
 
+/* ******************* MAKES: PROJECTS IN 3D ******************* */
+
+#projects-map {
+    position: relative;
+    height: min(640px, 74vh);
+    margin-top: 10px;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;       /* let dragging rotate instead of scrolling on touch screens */
+    user-select: none;
+}
+
+#projects-map:active {
+    cursor: grabbing;
+}
+
+.space-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.space-lines line {
+    stroke: #000fb0;
+    stroke-width: 1;
+    opacity: 0.25;
+}
+
+.space-lines line.drop {
+    stroke: #de2572;
+    stroke-dasharray: 3 4;
+    opacity: 0.5;
+}
+
+/* colored haze in the middle of the box (tuned in app.js: CENTER_BLOB) */
+.space-blob {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    filter: blur(6px);
+    pointer-events: none;
+    z-index: 200;            /* projects in front of the center are above 200, behind are below */
+}
+
+.space-axis,
+.space-project {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.space-axis {
+    font-size: 0.85em;
+    letter-spacing: 0.05em;
+    color: #de2572;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.space-project {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    transform-origin: 50% 26px;   /* the middle of the thumbnail box (52px / 2) */
+}
+
+/* a fixed box the thumbnail sits in, so every project is anchored at the same point */
+.space-thumb {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* pictures keep their own shape, up to 52px on the long side */
+.space-project img {
+    display: block;
+    max-width: 52px;
+    max-height: 52px;
+    width: auto;
+    height: auto;
+    border-radius: 3px;
+    box-shadow: 0 0 0 2px #ffc9a3, 2px 3px 8px #000fb033;
+}
+
+/* projects without a picture get a small round initial */
+.space-initial {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffc9a3;
+    box-shadow: 0 0 0 3px #ffc9a3, 2px 3px 8px #000fb033;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.space-project:hover img,
+.space-project:hover .space-initial {
+    box-shadow: 0 0 0 2px #de2572, 2px 3px 8px #000fb033;
+}
+
+.space-title {
+    font-size: 13px;
+    white-space: nowrap;
+    text-shadow: 0 0 4px #ffeaa0, 0 0 4px #ffeaa0;
+    pointer-events: none;
+}
+
+/* matches from the sidebar search */
+.space-project.dim {
+    opacity: 0.15 !important;
+}
+
+.space-project.glow img,
+.space-project.glow .space-initial {
+    box-shadow: 0 0 0 2px #de2572, 0 0 16px #de2572aa;
+}
+
+/* the 3D view + its sidebar side by side */
+.makes-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.makes-layout #projects-map {
+    flex: 1;
+    min-width: 0;
+}
+
+#projects-index {
+    flex: none;
+    width: 200px;
+    margin-top: 10px;
+    padding-left: 16px;
+    border-left: 2px solid #000fb0;
+}
+
+.projects-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 10px;
+    border: 2px solid #000fb0;
+    border-radius: 20px;
+    background: transparent;
+    font-family: "Absans";
+    font-size: 14px;
+    color: #000fb0;
+    outline: none;
+}
+
+.projects-search:focus {
+    border-color: #de2572;
+}
+
+.projects-count {
+    margin: 8px 0 4px;
+    font-size: 0.8em;
+    color: #de2572;
+}
+
+.projects-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.projects-list button {
+    padding: 2px 0;
+    font-size: 15px;
+    text-align: left;
+}
+
+.projects-none {
+    font-size: 0.9em;
+    color: #00000080;
+}
+
+.space-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 6px;
+    font-size: 0.75em;
+    color: #00000060;
+}
+
+/* one project's page */
+.project h2 {
+    margin-bottom: 4px;
+}
+
+.project-year {
+    font-size: 0.6em;
+    font-weight: normal;
+    color: #00000080;
+}
+
+.project-topics span {
+    display: inline-block;
+    margin: 0 6px 6px 0;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: #ff4e9839;
+    font-size: 0.85em;
+}
+
+.scales {
+    margin: 10px 0 20px;
+}
+
+.scale {
+    display: grid;
+    grid-template-columns: 130px 160px 130px;
+    align-items: center;
+    gap: 2px 10px;
+    font-size: 0.85em;
+    margin-bottom: 10px;
+}
+
+.scale > :nth-child(1),
+.scale > :nth-child(4) {
+    text-align: right;
+}
+
+/* skills filed under each end of the scale */
+.scale-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.scale > :nth-child(4) {
+    justify-content: flex-end;
+}
+
+.skill {
+    padding: 1px 8px;
+    border-radius: 20px;
+    border: 1px solid #000fb0;
+    color: #000fb0;
+    font-size: 0.85em;
+}
+
+.other-skills .skill {
+    margin-left: 4px;
+}
+
+.scale-track {
+    position: relative;
+    height: 2px;
+    background: #000fb0;
+}
+
+.scale-dot {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #de2572;
+    transform: translate(-50%, -50%);
+}
+
+.project-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #000fb0;
+}
+
+.project-tab {
+    padding: 6px 16px;
+    border-radius: 12px 12px 0 0;
+    font-size: 16px;
+}
+
+.project-tab.active {
+    background: #ff4e9839;
+    color: #de2572;
+}
+
+.project-panel {
+    padding-top: 12px;
+    line-height: 1.6;
+}
+
+.project-panel img {
+    max-height: 500px;
+    border-radius: 10px;
+}
+
 /* ******************* MEDIA CONSUMPTION GALLERY ******************* */
 
 .masonry {

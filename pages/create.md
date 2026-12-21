@@ -1,3 +1,4 @@
-i don't make enough stuff!
-
-upcoming: need to alter many clothes
+<div class="makes-layout">
+<div id="projects-map"></div>
+<aside id="projects-index"></aside>
+</div>
