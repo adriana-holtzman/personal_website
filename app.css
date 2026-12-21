@@ -441,9 +441,109 @@ body.animate-drawer .left-column {
     padding: 0;
 }
 
-.info-chart a {
-    display: inline-block;
-    margin-right: 8px;
+.info-chart li {
+    margin-bottom: 4px;
+}
+
+/* subheadings ("### recently") */
+.info-chart h3 {
+    margin: 14px 0 4px;
+    font-size: 0.85em;
+    font-weight: normal;
+    letter-spacing: 0.05em;
+    color: #de2572;
+}
+
+.info-chart h3:first-child {
+    margin-top: 0;
+}
+
+.info-chart h3::after {
+    content: " ------- <3";
+}
+
+/* one like: title · creator, with an optional note underneath */
+.like-creator {
+    color: #00000080;
+}
+
+.like-note {
+    display: block;
+    padding-left: 12px;
+    font-size: 0.9em;
+    color: #000fb0;
+}
+
+/* ticket stubs ("### concert log {tickets}") */
+.info-chart ul.tickets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 8px;
+    padding: 6px 0 4px;
+}
+
+.tickets li {
+    --notch: 7px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;  /* tickets in a row share a height; keep each one's text in the middle */
+    margin: 0;
+    padding: 6px 16px 7px 26px;
+    background: #ff4e9839;
+    border-radius: 4px;
+    line-height: 1.2;
+
+    /* half-circle notches cut out of both short edges */
+    -webkit-mask:
+        radial-gradient(circle var(--notch) at left center, transparent 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--notch) at right center, transparent 98%, #000) right / 51% 100% no-repeat;
+    mask:
+        radial-gradient(circle var(--notch) at left center, transparent 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--notch) at right center, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* perforation line near the stub's left end */
+.tickets li::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 5px;
+    bottom: 5px;
+    border-left: 2px dotted #de257299;
+}
+
+/* a little scatter, like stubs kept in a pile */
+.tickets li:nth-child(3n+1) { transform: rotate(-1.5deg); }
+.tickets li:nth-child(3n+2) { transform: rotate(1deg); }
+.tickets li:nth-child(3n)   { transform: rotate(-0.5deg); }
+
+.ticket-year {
+    font-size: 0.65em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #de2572;
+}
+
+.ticket-place {
+    font-size: 0.8em;
+    color: #000fb0;
+}
+
+/* the "+ N more" fold */
+.info-chart .more summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.9em;
+    color: #000fb0;
+}
+
+.info-chart .more summary::-webkit-details-marker {
+    display: none;
+}
+
+.info-chart .more[open] summary {
+    margin-bottom: 4px;
 }
 
 .info-chart img {

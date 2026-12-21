@@ -35,6 +35,57 @@ function makeChart(container) {
         }
     }
     container.append(chart);
+    formatLikes(chart);
+}
+
+// "- title | creator | note" lines become styled entries; long lists fold under "+ N more"
+const LIKES_SHOWN = 5;
+
+function formatLikes(chart) {
+    // "### heading {tickets}": drop the marker and show the list after it as ticket stubs
+    chart.querySelectorAll("h3").forEach(heading => {
+        if (!heading.textContent.includes("{tickets}")) return;
+        heading.textContent = heading.textContent.replace("{tickets}", "").trim();
+        const list = heading.nextElementSibling;
+        if (list?.nodeName === "UL") list.classList.add("tickets");
+    });
+
+    chart.querySelectorAll(".tickets li").forEach(li => {
+        const [artist, place, year] = li.innerHTML.split(/\s*\|\s*/).map(part => part.trim());
+        li.innerHTML =
+            (year ? `<span class="ticket-year">${year}</span>` : "") +
+            `<span class="ticket-artist">${artist}</span>` +
+            (place ? `<span class="ticket-place">${place}</span>` : "");
+    });
+
+    chart.querySelectorAll("ul:not(.tickets) > li").forEach(li => {
+        const parts = li.innerHTML.split(/\s*\|\s*/);
+        if (parts.length < 2) return; // plain line, leave it
+        const [title, creator, note] = parts.map(part => part.trim());
+        li.innerHTML =
+            `<span class="like-title">${title}</span>` +
+            (creator ? `<span class="like-creator"> · ${creator}</span>` : "") +
+            (note ? `<span class="like-note">${note}</span>` : "");
+    });
+
+    chart.querySelectorAll("ul:not(.tickets)").forEach(list => {
+        const items = [...list.children];
+        if (items.length <= LIKES_SHOWN) return;
+
+        const hidden = items.slice(LIKES_SHOWN);
+        const more = document.createElement("details");
+        more.className = "more";
+        const summary = document.createElement("summary");
+        const label = `+ ${hidden.length} more`;
+        summary.textContent = label;
+        const rest = document.createElement("ul");
+        rest.append(...hidden);
+        more.append(summary, rest);
+        more.addEventListener("toggle", () => {
+            summary.textContent = more.open ? "− less" : label;
+        });
+        list.after(more);
+    });
 }
 
 // SELECT CONTENT USING MENU -----------------------------------------
