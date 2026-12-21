@@ -149,19 +149,18 @@ label {
 /* ******************* LEFT COLUMN ******************* */
 
 .left-column {
+    --col-width: 250px;
+    --body-margin: 8px;      /* the browser's default margin on body */
+
     height: 80%; 
-    width: 250px;
-    padding: 5px;         
-    top:0;
-    left:0;
-    
-    margin-right: 30px;      /* room for the collapse tab */
-    
+    width: var(--col-width);
+    flex: none;              /* keep the width fixed so the slide lines up exactly */
+    padding: 5px 5px 5px 0;  /* no left padding: the box sits flush on the screen edge */
+    margin-left: calc(-1 * var(--body-margin));
+    margin-right: 40px;      /* room for the collapse tab */
+
     display: block;
-
     box-sizing: border-box;   
-
-    min-width: 190px;
 }
 
 .left-column img {
@@ -171,13 +170,18 @@ label {
 
 .left-column-content {
     background-color: #ff4e9839;
-    border-radius: 30px;
+    border-radius: 0 30px 30px 0;   /* square on the screen-edge side, like a drawer */
     padding: 15px;
     margin-bottom: 15px;
 }
 
 .left-column-content img {
     border-radius: 20px;
+}
+
+/* the heading at the top of the song box (from pages/now.md) */
+#sidebar h3:first-child {
+    margin: 0 0 12px;
 }
 
 /* the cover's square is saved up front, so nothing jumps when it loads */
@@ -232,7 +236,7 @@ label {
     height: 77%;              /* needs a unit */
     flex: 1;                  /* fill whatever space the left column leaves */
     min-width: 600px;
-    padding: 30px;    
+    padding: 10px;    
     margin:5px;
     
     display: block;            /* ensures stacking */
@@ -271,22 +275,35 @@ label {
 
 #left-toggle {
     --tab-color: #ff4e9839;  /* same as the box */
-    --curve: 10px;           /* size of the curved joins above and below the tab */
+    --curve: 12px;           /* size of the curved joins above and below the tab */
 
     position: absolute;
     left: 100%;
     top: 50%;
     transform: translateY(-50%);
 
-    width: 22px;
-    height: 60px;
-    padding: 0;
+    width: 30px;
+    padding: 14px 0;
     margin: 0;               /* override the 2px margin other left-column buttons get */
 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
     background: var(--tab-color);
-    border-radius: 0 12px 12px 0;
-    font-size: 22px;
+    border-radius: 0 15px 15px 0;
     line-height: 1;
+}
+
+/* the sideways word on the tab */
+#left-toggle .tab-label {
+    writing-mode: vertical-rl;
+    font-size: 18px;
+}
+
+#left-toggle .tab-arrow {
+    font-size: 28px;
 }
 
 /* the curved joins: little squares with a circle cut out of one corner */
@@ -309,25 +326,22 @@ label {
     background: radial-gradient(circle at 100% 100%, transparent var(--curve), var(--tab-color) calc(var(--curve) + 0.5px));
 }
 
-/* collapsed: the column keeps its size and slides off the left edge of the screen,
-   so only the tab peeks out, at exactly the same height as when open */
+/* collapsed: the drawer slides left until only the tab peeks out from the screen edge.
+   it stays in the page flow, so the content glides over to fill the space. */
 body.left-collapsed .left-column {
-    position: fixed;
-    top: 130px;              /* same as body's margin-top, i.e. where it sat before */
-    left: 0;
-    transform: translateX(calc(-100% + 5px));   /* 5px = the column's padding, so the box edge lands on the screen edge */
+    /* move the box's right edge (column width minus its 5px right padding) to the screen edge */
+    margin-left: calc(-1 * var(--body-margin) - var(--col-width) + 5px);
 }
 
-body.left-collapsed .left-column-content {
-    visibility: hidden;
+/* the slide animation (turned on by app.js after the first paint, so page load doesn't animate) */
+body.animate-drawer .left-column {
+    transition: margin-left 0.3s ease;
 }
 
-body.left-collapsed #left-toggle {
-    visibility: visible;
-}
-
-body.left-collapsed .content {
-    margin-left: 25px;       /* leave room for the tab */
+@media (prefers-reduced-motion: reduce) {
+    body.animate-drawer .left-column {
+        transition: none;
+    }
 }
 
 /* ******************* BLOG ******************* */

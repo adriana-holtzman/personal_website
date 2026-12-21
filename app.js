@@ -63,7 +63,7 @@ const leftToggle = document.getElementById("left-toggle");
 
 function setLeftCollapsed(collapsed) {
     document.body.classList.toggle("left-collapsed", collapsed);
-    leftToggle.innerHTML = collapsed ? "&rsaquo;" : "&lsaquo;";
+    leftToggle.querySelector(".tab-arrow").innerHTML = collapsed ? "&rsaquo;" : "&lsaquo;";
     leftToggle.setAttribute("aria-label", collapsed ? "show the song and time" : "hide the song and time");
     localStorage.setItem("leftCollapsed", collapsed); // remember for next visit
 }
@@ -73,6 +73,9 @@ leftToggle.addEventListener("click", () => {
 });
 
 setLeftCollapsed(localStorage.getItem("leftCollapsed") === "true");
+
+// only animate the drawer after the page has drawn once, so a remembered "collapsed" doesn't slide on load
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("animate-drawer")));
 
 
 
@@ -88,6 +91,7 @@ let lastTrackId = null;
 async function updateNowPlaying() {
     const trackText = document.getElementById("track");
     const albumArt = document.getElementById("album-art");
+    if (!trackText) return; // {{now-playing}} was removed from now.md
 
     try {
         const res = await fetch(nowPlayingUrl);
@@ -100,8 +104,8 @@ async function updateNowPlaying() {
         lastTrackId = trackId;
 
         trackText.textContent = data.playing
-            ? `\u266B listening to ${data.track} by ${data.artist}`
-            : `\u266B last listened to ${data.track} by ${data.artist}`;
+            ? `\u266B Listening to ${data.track} by ${data.artist}`
+            : `\u266B Last listened to ${data.track} by ${data.artist}`;
 
         if (data.cover) {
             albumArt.src = data.cover;
@@ -114,18 +118,15 @@ async function updateNowPlaying() {
         console.error(err);
         // keep showing the last track if one already loaded; only show the error at the start
         if (lastTrackId === null) {
-            trackText.textContent = "\u266B listening to: [could not load track]";
+            trackText.textContent = "\u266B Listening to: [could not load track]";
         }
     }
 }
 
 // load right away, then check every 15 seconds (the Worker caches for 10, so max ~25s behind)
-updateNowPlaying();
-setInterval(updateNowPlaying, 15000);
+// (started by loadSidebar below, once the box exists)
 
 // DISPLAY CURRENT TIME ---------------------------------------------------------
-
-const timeElement = document.getElementById("time");
 
 function updateTime() {
     const options = {
@@ -141,12 +142,36 @@ function updateTime() {
 
     // each digit gets its own fixed-width box so the text doesn't wiggle every second
     const steadyTime = timeString.replace(/\d/g, d => `<span class="digit">${d}</span>`);
+    const timeElement = document.getElementById("time");
+    if (!timeElement) return; // {{time}} was removed from now.md
     timeElement.innerHTML = `\u{1F552} ${steadyTime} (Pittsburgh)`;
 }
 
-// Update every second
-setInterval(updateTime, 1000);
-updateTime(); // initial call
+// LEFT BOX FROM pages/now.md ---------------------------------------------------
+// {{now-playing}} and {{time}} on their own lines get swapped for the live widgets
+
+const sidebarWidgets = {
+    "now-playing": `
+        <div id="now-playing">
+            <img id="album-art" alt="" />
+            <p id="track">&#9835; Listening to: [loading...]</p>
+        </div>`,
+    "time": `<p id="time"></p>`,
+};
+
+async function loadSidebar() {
+    const res = await fetch("pages/now.md");
+    const html = marked.parse(await res.text())
+        .replace(/<p>\{\{([\w-]+)\}\}<\/p>/g, (match, name) => sidebarWidgets[name] ?? match);
+    document.getElementById("sidebar").innerHTML = html;
+
+    updateNowPlaying();                       // load right away,
+    setInterval(updateNowPlaying, 15000);     // then check every 15 seconds (the Worker caches for 10)
+    updateTime();
+    setInterval(updateTime, 1000);            // tick every second
+}
+
+loadSidebar();
 
 
 // CURSOR FOLLOWER ---------------------------------------------------------
