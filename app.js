@@ -1,28 +1,41 @@
 const content = document.getElementById("content");
 
 // LOAD PAGE FUNCTION ------------------------------------------
+// every page is a markdown file in pages/, turned into HTML with marked
 
 async function loadPage(page) {
-    console.log("Loading page:", page);
     destroyGallery();
 
-    const response = await fetch(`pages/${page}.html`);
-    const html = await response.text();
-    content.innerHTML = html;
-  
-    // LOAD BLOG IF BLOG --------------------------------------------------
+    const response = await fetch(`pages/${page}.md`);
+    const md = await response.text();
+    content.innerHTML = marked.parse(md);
+
     if (page === "blog") loadBlogList();
-
-    // LOAD GALLERY IF CONSUMED --------------------------------------------------
     else if (page === "consume") {
-
-        // Small delay to ensure DOM is ready
-        setTimeout(() => {
-            initGallery();
-        }, 0);
+        makeChart(content);
+        initGallery(); // does nothing while the gallery is commented out in consume.md
     }
+}
 
-}  
+// turn "## heading" sections into chart rows: heading on the left, the rest on the right
+function makeChart(container) {
+    const chart = document.createElement("div");
+    chart.className = "info-chart";
+    let rowBody = null;
+
+    for (const node of [...container.childNodes]) {
+        if (node.nodeName === "H2") {
+            const row = document.createElement("div");
+            row.className = "chart-row";
+            rowBody = document.createElement("div");
+            row.append(node, rowBody);
+            chart.append(row);
+        } else if (rowBody) {
+            rowBody.append(node);
+        }
+    }
+    container.append(chart);
+}
 
 // SELECT CONTENT USING MENU -----------------------------------------
 
@@ -244,11 +257,7 @@ const imageGroups = {
 };
 
 async function initGallery() {
-    console.log("initGallery ran");
-
     const gallery = document.getElementById("gallery");
-    console.log("gallery:", gallery);
-
     if (!gallery) return;
 
     // Collect all images from all topics
@@ -272,7 +281,6 @@ async function initGallery() {
 }
 
 function destroyGallery() {
-    console.log("destroyGallery ran");
     // Clear gallery content when switching pages
     const gallery = document.getElementById("gallery");
     if (gallery) {

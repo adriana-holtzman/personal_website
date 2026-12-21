@@ -392,35 +392,48 @@ body.left-collapsed .content {
     color: #de2572;
 }
 
-/* ******************* MEDIA CONSUMED CHART ******************* */
+/* ******************* CONSUME CHART ******************* */
+/* built by makeChart() in app.js from the "## heading" sections of consume.md */
 
 .info-chart {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: "Absans";
+    font-family: "Absans";
+    border-bottom: 2px solid #000fb0;
 }
 
-.info-chart th,
-.info-chart td {
-  border: 2px solid #000fb0;
-  border-left: 0px solid #000fb0;
-  border-right: 0px solid #000fb0;
-  padding: 8px;
-  vertical-align: top;
-  min-width: 100px;
+.chart-row {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    border-top: 2px solid #000fb0;
 }
 
-.info-chart th {
-  /* background: #feffc5; */
-  text-align: left;
+.chart-row > h2,
+.chart-row > div {
+    padding: 8px;
+}
+
+.chart-row > h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: normal;
+}
+
+.info-chart p,
+.info-chart ul {
+    margin: 0;
+}
+
+.info-chart ul {
+    list-style: none;
+    padding: 0;
+}
+
+.info-chart a {
+    display: inline-block;
+    margin-right: 8px;
 }
 
 .info-chart img {
-  max-width: 200px;
-}
-
-.info-chart p {
-    margin: 0;
+    max-width: 200px;
 }
 
 /* ******************* MEDIA CONSUMPTION GALLERY ******************* */
@@ -455,6 +468,7 @@ body.left-collapsed .content {
 
 
 /* ******************* MAP FROM LEAFLET ******************* */
+/* not in use: to bring the map back, add leaflet.css and leaflet.js to index.html again */
 #map {
     height: 500px;           
     width: 100%;
