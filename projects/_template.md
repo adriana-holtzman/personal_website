@@ -24,14 +24,17 @@ audio-visual: 7
       (you can invent new scales the same way, e.g.  useful-artistic: 4)
   - cover is optional; without one the project shows as its first letter
 
-  everything before the first "## heading" is a short intro.
-  each "## heading" after that becomes a tab. add as many as you like.
+  the page: the FIRST paragraph is the caption at the top. after that, put
+  pictures, audio and video, one per line, with a blank line between them:
+      ![caption under it](img/projects/quilt-1.jpg)
+      ![a demo of the song](audio/song-demo.mp3)        audio: .mp3 .wav .m4a .ogg
+      ![making the synth](video/synth.mp4)              video: .mp4 .mov .webm
+  the caption in [ ] is optional: ![](img/x.jpg) shows just the picture.
+  plain text or "## headings" between them are fine too, if a picture needs words.
 -->
 
-a sentence or two about the project.
+one paragraph about the project: what it is, why, how.
 
-## idea
+![the finished thing](img/some-picture.jpg)
 
-## process
-
-## result
+![a detail](img/another-picture.jpg)

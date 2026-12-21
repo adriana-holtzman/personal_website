@@ -327,12 +327,15 @@ function parseProject(slug, md) {
         md = md.slice(header[0].length);
     }
 
-    // "## heading" sections become tabs; anything before the first one is the intro
-    const pieces = md.split(/^## (.*)$/m);
-    const tabs = [];
-    for (let i = 1; i < pieces.length; i += 2) {
-        tabs.push({ name: pieces[i].trim(), md: pieces[i + 1] || "" });
-    }
+    // the first paragraph is the caption at the top; everything after it is the
+    // pictures / audio / video (plus any extra text or "## headings" in between)
+    md = md.replace(/<!--[\s\S]*?-->/g, "").trim();
+    // (no caption? if the first paragraph is just a picture, it all goes to the pictures)
+    let firstBreak = md.search(/\n\s*\n/);
+    if (firstBreak === -1) firstBreak = md.length;
+    let intro = md.slice(0, firstBreak);
+    let body = md.slice(firstBreak).trim();
+    if (/^(\s*!\[[^\]]*\]\([^)]*\)\s*)+$/.test(intro)) { body = md; intro = ""; }
 
     return {
         slug,
@@ -345,8 +348,8 @@ function parseProject(slug, md) {
         scales: Object.entries(meta)
             .filter(([key, value]) => key.includes("-") && value !== "" && !isNaN(value))
             .map(([key, value]) => ({ ends: key.split("-"), value: Number(value) })),
-        intro: pieces[0],
-        tabs,
+        intro,
+        body,
     };
 }
 
@@ -372,10 +375,11 @@ async function loadProjects() {
 const CENTER_BLOB = {
     radius: 1.15,      // size, in box units (1 = the box's center to a face)
     opacity: 0.55,     // 0 = invisible, 1 = solid in the middle
-    colors: ["#ff4e98", "#ffe079"],   // ombre from the center outward (pink, then yellow)
+    colors: ["#de2572", "#ffcf37"],   // ombre from the center outward: the site pink, then the site yellow
 };
 
 // which scale goes on which axis (first word = the low end, at 0)
+const LABEL_OUT = 1.2;   // how far the axis titles sit from the center (the box faces are at 1)
 const AXES = {
     x: ["digital", "physical"],     // left to right
     y: ["engineer", "artist"],      // bottom to top
@@ -404,9 +408,10 @@ async function loadProjectsMap() {
         if (j > i && differ === 1) edges.push([a, b]);
     }));
     const ends = [
-        { text: AXES.x[0], x: -1.7, y: 0, z: 0 },   { text: AXES.x[1], x: 1.7, y: 0, z: 0 },   // halfway up the walls
-        { text: AXES.y[0], x: 0, y: -1.2, z: 0 },   { text: AXES.y[1], x: 0, y: 1.2, z: 0 },
-        { text: AXES.z[0], x: 0, y: 0, z: -1.7 },   { text: AXES.z[1], x: 0, y: 0, z: 1.7 },
+        // every title sits at the center of its face, the same distance out from it
+        { text: AXES.x[0], x: -LABEL_OUT, y: 0, z: 0 }, { text: AXES.x[1], x: LABEL_OUT, y: 0, z: 0 },
+        { text: AXES.y[0], x: 0, y: -LABEL_OUT, z: 0 }, { text: AXES.y[1], x: 0, y: LABEL_OUT, z: 0 },
+        { text: AXES.z[0], x: 0, y: 0, z: -LABEL_OUT }, { text: AXES.z[1], x: 0, y: 0, z: LABEL_OUT },
     ];
 
     map.innerHTML = `
@@ -414,9 +419,8 @@ async function loadProjectsMap() {
         <div class="space-blob"></div>
         ${ends.map(e => `<span class="space-axis">${e.text}</span>`).join("")}
         ${points.map(({ p }) => `
-            <button class="space-project" data-slug="${p.slug}">
+            <button class="space-project" data-slug="${p.slug}" title="${p.title}" aria-label="${p.title}">
                 <span class="space-thumb">${p.cover ? `<img src="${p.cover}" alt="">` : `<span class="space-initial">${p.title[0]}</span>`}</span>
-                <span class="space-title">${p.title}</span>
             </button>`).join("")}
         <span class="space-hint">drag to turn</span>`;
 
@@ -471,7 +475,9 @@ async function loadProjectsMap() {
         return { left: w / 2 + r.sx * scale, top: h / 2 - r.sy * scale, depth: r.depth, z: r.z };
     }
 
+    let drawnSize = "";
     function draw() {
+        drawnSize = `${map.clientWidth}x${map.clientHeight}`;
         const floorLines = points.map(pt => {
             const a = project(pt), b = project({ ...pt, y: -1 });
             return `<line class="drop" x1="${a.left}" y1="${a.top}" x2="${b.left}" y2="${b.top}"></line>`;
@@ -492,7 +498,7 @@ async function loadProjectsMap() {
             axisLabels[i].style.transform = `translate(${at.left}px, ${at.top}px) translate(-50%, -50%)`;
             // layered by depth like the projects: far labels go behind the blob and fade
             axisLabels[i].style.zIndex = Math.round(at.z * 100) + 200;
-            axisLabels[i].style.opacity = (0.35 + 0.65 * (at.z + 1.7) / 3.4).toFixed(2);
+            axisLabels[i].style.opacity = (0.35 + 0.65 * (at.z + LABEL_OUT) / (2 * LABEL_OUT)).toFixed(2);
         });
 
         points.forEach((pt, i) => {
@@ -507,7 +513,10 @@ async function loadProjectsMap() {
     // slow turn until someone grabs it; stops when you leave the page
     function tick() {
         if (!map.isConnected) return;
-        if (spinning) { yaw += 0.003; draw(); }
+        // keep turning, and redraw if the map changed size (the now drawer sliding,
+        // the window resizing) even when it has stopped turning after a drag
+        if (spinning) yaw += 0.003;
+        if (spinning || drawnSize !== `${map.clientWidth}x${map.clientHeight}`) draw();
         requestAnimationFrame(tick);
     }
 
@@ -560,7 +569,7 @@ function searchTerms(project) {
         if (value >= 7) add(ends[1], 2);
     });
     add(project.intro, 1);
-    project.tabs.forEach(tab => { add(tab.name, 1); add(tab.md, 1); });
+    add(project.body, 1);
     return terms;
 }
 
@@ -605,7 +614,7 @@ function buildProjectsIndex(projects, stars) {
     function show() {
         const query = input.value.trim();
         const results = query ? searchProjects(projects, query) : byTitle;
-        count.textContent = query ? `${results.length} found` : `${projects.length} projects, a–z`;
+        count.textContent = query ? `${results.length} found` : `${projects.length} project${projects.length === 1 ? "" : "s"}, a–z`;
         list.innerHTML = results.map(p => `<li><button data-slug="${p.slug}">${p.title}</button></li>`).join("")
             || `<li class="projects-none">nothing yet</li>`;
 
@@ -626,50 +635,56 @@ function buildProjectsIndex(projects, stars) {
 }
 
 function openProject(project) {
-    // the project's skills, filed under the scale end they belong to
-    const skillsAt = end => project.skills.filter(skill => skillEnds[skill] === end)
-        .map(skill => `<span class="skill">${skill}</span>`).join("");
-    const placedEnds = project.scales.flatMap(scale => scale.ends);
-    const otherSkills = project.skills.filter(skill => !placedEnds.includes(skillEnds[skill]));
-
-    const scales = project.scales.map(({ ends, value }) => `
-        <div class="scale">
-            <span class="scale-end">${ends[0]}</span>
-            <span class="scale-track"><span class="scale-dot" style="left:${Math.min(10, Math.max(0, value)) * 10}%"></span></span>
-            <span class="scale-end">${ends[1]}</span>
-            <span class="scale-skills">${skillsAt(ends[0])}</span>
-            <span></span>
-            <span class="scale-skills">${skillsAt(ends[1])}</span>
-        </div>`).join("") +
-        (otherSkills.length
-            ? `<div class="other-skills">skills: ${otherSkills.map(skill => `<span class="skill">${skill}</span>`).join("")}</div>`
-            : "");
-
-    const tabButtons = project.tabs.map((tab, i) =>
-        `<button class="project-tab${i === 0 ? " active" : ""}" data-tab="${i}">${tab.name}</button>`).join("");
-    const tabPanels = project.tabs.map((tab, i) =>
-        `<div class="project-panel" data-tab="${i}"${i === 0 ? "" : " hidden"}>${marked.parse(tab.md)}</div>`).join("");
-
     content.innerHTML = `
-        <button onclick="loadPage('create')">← makes</button>
         <article class="project">
+            <button class="project-back" onclick="loadPage('create')">← makes</button>
             <h2>${project.title} <span class="project-year">${project.year}</span></h2>
-            <div class="project-topics">${project.topics.map(t => `<span>${t}</span>`).join("")}</div>
             <div class="project-intro">${marked.parse(project.intro)}</div>
-            <div class="scales">${scales}</div>
-            <div class="project-tabs">${tabButtons}</div>
-            ${tabPanels}
+            <div class="project-media">${marked.parse(project.body)}</div>
         </article>`;
 
-    content.querySelectorAll(".project-tab").forEach(button => {
-        button.addEventListener("click", () => {
-            content.querySelectorAll(".project-tab").forEach(b => b.classList.toggle("active", b === button));
-            content.querySelectorAll(".project-panel").forEach(panel => {
-                panel.hidden = panel.dataset.tab !== button.dataset.tab;
-            });
-        });
-    });
+    showMedia(content.querySelector(".project-media"));
     content.scrollTop = 0;
+}
+
+// turn the markdown images in a project into big figures: ![](file) becomes a
+// picture, an audio player (.mp3 .wav .m4a .ogg) or a video (.mp4 .mov .webm).
+// no captions: the alt text in [ ] is only for screen readers
+const AUDIO_FILE = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;
+const VIDEO_FILE = /\.(mp4|mov|webm|m4v)$/i;
+
+function showMedia(container) {
+    container.querySelectorAll("img").forEach(img => {
+        const src = img.getAttribute("src");
+        let media;
+        if (AUDIO_FILE.test(src)) {
+            media = document.createElement("audio");
+            media.controls = true;
+            media.preload = "metadata";
+        } else if (VIDEO_FILE.test(src)) {
+            media = document.createElement("video");
+            media.controls = true;
+            media.playsInline = true;
+            media.preload = "metadata";
+        } else {
+            media = img.cloneNode();
+            media.loading = "lazy";
+        }
+        media.src = src;
+
+        const figure = document.createElement("figure");
+        figure.append(media);
+
+        // a paragraph holding only media gets replaced by the figures themselves
+        const paragraph = img.closest("p");
+        if (paragraph && paragraph.textContent.trim() === "" && paragraph.querySelectorAll("img").length) {
+            paragraph.before(figure);
+            img.remove();
+            if (!paragraph.querySelector("img")) paragraph.remove();
+        } else {
+            img.replaceWith(figure);
+        }
+    });
 }
 
 // LOAD MEDIA GALLERY ---------------------------------------------------------

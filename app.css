@@ -606,7 +606,7 @@ body.animate-drawer .left-column {
 .space-axis {
     font-size: 0.85em;
     letter-spacing: 0.05em;
-    color: #de2572;
+    color: #000fb0;
     pointer-events: none;
     white-space: nowrap;
 }
@@ -659,13 +659,6 @@ body.animate-drawer .left-column {
 .space-project:hover img,
 .space-project:hover .space-initial {
     box-shadow: 0 0 0 2px #de2572, 2px 3px 8px #000fb033;
-}
-
-.space-title {
-    font-size: 13px;
-    white-space: nowrap;
-    text-shadow: 0 0 4px #ffeaa0, 0 0 4px #ffeaa0;
-    pointer-events: none;
 }
 
 /* matches from the sidebar search */
@@ -746,108 +739,53 @@ body.animate-drawer .left-column {
     color: #00000060;
 }
 
-/* one project's page */
+/* one project's page: like a post. title, a short caption, then the pictures */
+/* one column: the button, title, caption and every picture share the same width */
+.project {
+    width: min(100%, 640px);
+    margin: 16px auto 0;       /* centered */
+}
+
+.project-back {
+    display: block;
+    margin-bottom: 10px;
+    padding-left: 0;          /* line up with the title's left edge */
+}
+
 .project h2 {
-    margin-bottom: 4px;
+    margin: 0 0 6px;
+    font-size: 1.1em;
 }
 
 .project-year {
-    font-size: 0.6em;
     font-weight: normal;
     color: #00000080;
 }
 
-.project-topics span {
-    display: inline-block;
-    margin: 0 6px 6px 0;
-    padding: 2px 10px;
-    border-radius: 20px;
-    background: #ff4e9839;
-    font-size: 0.85em;
+.project-intro {
+    line-height: 1.5;
+    margin-bottom: 16px;
 }
 
-.scales {
-    margin: 10px 0 20px;
+.project-intro p {
+    margin: 0;
 }
 
-.scale {
-    display: grid;
-    grid-template-columns: 130px 160px 130px;
-    align-items: center;
-    gap: 2px 10px;
-    font-size: 0.85em;
-    margin-bottom: 10px;
+.project-media figure {
+    margin: 0 0 8px;
 }
 
-.scale > :nth-child(1),
-.scale > :nth-child(4) {
-    text-align: right;
+.project-media img,
+.project-media video {
+    display: block;
+    width: 100%;               /* every picture is exactly the column's width */
+    height: auto;
+    border-radius: 6px;
 }
 
-/* skills filed under each end of the scale */
-.scale-skills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-}
-
-.scale > :nth-child(4) {
-    justify-content: flex-end;
-}
-
-.skill {
-    padding: 1px 8px;
-    border-radius: 20px;
-    border: 1px solid #000fb0;
-    color: #000fb0;
-    font-size: 0.85em;
-}
-
-.other-skills .skill {
-    margin-left: 4px;
-}
-
-.scale-track {
-    position: relative;
-    height: 2px;
-    background: #000fb0;
-}
-
-.scale-dot {
-    position: absolute;
-    top: 50%;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #de2572;
-    transform: translate(-50%, -50%);
-}
-
-.project-tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 2px solid #000fb0;
-}
-
-.project-tab {
-    padding: 6px 16px;
-    border-radius: 12px 12px 0 0;
-    font-size: 16px;
-}
-
-.project-tab.active {
-    background: #ff4e9839;
-    color: #de2572;
-}
-
-.project-panel {
-    padding-top: 12px;
-    line-height: 1.6;
-}
-
-.project-panel img {
-    max-height: 500px;
-    border-radius: 10px;
+.project-media audio {
+    display: block;
+    width: 100%;
 }
 
 /* ******************* MEDIA CONSUMPTION GALLERY ******************* */
