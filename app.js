@@ -40,6 +40,27 @@ buttons.forEach(button => {
     });    
 });
 
+// start on the home page
+document.querySelector('.menu-bar button[data-page="home"]').classList.add("active");
+loadPage("home");
+
+// COLLAPSE / REOPEN THE LEFT COLUMN ---------------------------------
+
+const leftToggle = document.getElementById("left-toggle");
+
+function setLeftCollapsed(collapsed) {
+    document.body.classList.toggle("left-collapsed", collapsed);
+    leftToggle.innerHTML = collapsed ? "&rsaquo;" : "&lsaquo;";
+    leftToggle.setAttribute("aria-label", collapsed ? "show the song and time" : "hide the song and time");
+    localStorage.setItem("leftCollapsed", collapsed); // remember for next visit
+}
+
+leftToggle.addEventListener("click", () => {
+    setLeftCollapsed(!document.body.classList.contains("left-collapsed"));
+});
+
+setLeftCollapsed(localStorage.getItem("leftCollapsed") === "true");
+
 
 
 

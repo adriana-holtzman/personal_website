@@ -89,6 +89,7 @@ label {
     background-repeat:repeat-x;
 
     padding-inline: 10px;
+    box-sizing: border-box;   /* keep the padding inside the 100% width */
 }
 
 .menu-bar button, 
@@ -136,6 +137,7 @@ label {
     height: 20px;
     position:fixed;
     top:100px;
+    left:0;              /* pin to the screen edge (otherwise it starts 8px in) */
     background-image: url("img/lace_trim.png");
     background-size:contain;     
     background-position: center; 
@@ -153,13 +155,11 @@ label {
     top:0;
     left:0;
     
-    margin-right: 10px;
+    margin-right: 30px;      /* room for the collapse tab */
     
     display: block;
 
     box-sizing: border-box;   
-
-    overflow-y: auto;
 
     min-width: 190px;
 }
@@ -230,7 +230,7 @@ label {
 
 .content {
     height: 77%;              /* needs a unit */
-    width: 900px;
+    flex: 1;                  /* fill whatever space the left column leaves */
     min-width: 600px;
     padding: 30px;    
     margin:5px;
@@ -249,57 +249,30 @@ label {
     max-width: 100%;
 }
 
-/* ******************* RIGHT COLUMN ******************* */
+/* ******************* HOME CARDS (update log, to do, links) ******************* */
 
-.right-column {
-    height: 80%; 
-    width: 250px;
-    padding: 5px;
-    
-    margin-left: 10px;
-    
-    display: block;
-
-    box-sizing: border-box;   
-
-    overflow-y: auto;
-
-    min-width: 190px;
+.home-cards {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 15px;
+    margin-top: 25px;
 }
 
-.right-column img {
-    max-width: 100%;
-    border-radius: 30px;
-}
-
-.right-column-content {
+.home-card {
+    flex: 1 1 220px;
+    max-width: 320px;
     background-color: #ffe079b1;
     border-radius: 30px;
     padding: 15px;
-    margin-bottom: 15px;
 }
 
-.right-column-content img {
-    border-radius: 20px;
-}
-
-.right-column button {
-    background: #ffcf37;   
-    border: none;
-    border-radius: 20px;
-    padding: 3px;
-    padding-inline: 15px;
-    margin: 2px;
-    font-size: 18px;
-}
-
-.update-log, .to-do{
+.update-log, .to-do {
     max-height: 200px;
-    overflow-y: scroll;
+    overflow-y: auto;
 }
 
-.right-column button, 
-.right-column a {
+.home-links a {
     background: #ffcf37;   
     border: none;
     border-radius: 20px;
@@ -308,7 +281,75 @@ label {
     margin: 2px;
     font-size: 18px;
 
-    display:inline-block;
+    display: inline-block;
+}
+
+/* ******************* COLLAPSE TAB ******************* */
+/* a tab glued to the right side of the song box; when collapsed it sticks out from the screen edge */
+
+.left-column-content {
+    position: relative;      /* so the tab can attach to it */
+}
+
+#left-toggle {
+    --tab-color: #ffe079b1;  /* same as the box */
+    --curve: 10px;           /* size of the curved joins above and below the tab */
+
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 22px;
+    height: 60px;
+    padding: 0;
+    margin: 0;               /* override the 2px margin other left-column buttons get */
+
+    background: var(--tab-color);
+    border-radius: 0 12px 12px 0;
+    font-size: 22px;
+    line-height: 1;
+}
+
+/* the curved joins: little squares with a circle cut out of one corner */
+#left-toggle::before,
+#left-toggle::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: var(--curve);
+    height: var(--curve);
+}
+
+#left-toggle::before {
+    top: calc(-1 * var(--curve));
+    background: radial-gradient(circle at 100% 0, transparent var(--curve), var(--tab-color) calc(var(--curve) + 0.5px));
+}
+
+#left-toggle::after {
+    bottom: calc(-1 * var(--curve));
+    background: radial-gradient(circle at 100% 100%, transparent var(--curve), var(--tab-color) calc(var(--curve) + 0.5px));
+}
+
+/* collapsed: the column keeps its size and slides off the left edge of the screen,
+   so only the tab peeks out, at exactly the same height as when open */
+body.left-collapsed .left-column {
+    position: fixed;
+    top: 130px;              /* same as body's margin-top, i.e. where it sat before */
+    left: 0;
+    transform: translateX(calc(-100% + 5px));   /* 5px = the column's padding, so the box edge lands on the screen edge */
+}
+
+body.left-collapsed .left-column-content {
+    visibility: hidden;
+}
+
+body.left-collapsed #left-toggle {
+    visibility: visible;
+}
+
+body.left-collapsed .content {
+    margin-left: 25px;       /* leave room for the tab */
 }
 
 /* ******************* BLOG ******************* */
