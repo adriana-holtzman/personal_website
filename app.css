@@ -94,7 +94,7 @@ label {
 .menu-bar button, 
 .menu-bar a {
     font-size: 60px;    
-    width: 100%;
+    flex: 1 1 0;        /* equal widths, so the slashes land at 1/4, 1/2 and 3/4 */
     margin: 0;
     padding: 5px;
     font-weight: bold;
@@ -113,6 +113,13 @@ label {
     text-decoration: underline wavy #000fb0;
     text-decoration-thickness: 5px;
     text-underline-offset: 4px; 
+}
+
+.menu-bar .slash {
+    flex: none;
+    font-size: 60px;
+    font-weight: bold;
+    color: #000fb0;
 }
 
 .menu-bar img {
@@ -173,6 +180,22 @@ label {
     border-radius: 20px;
 }
 
+/* the cover's square is saved up front, so nothing jumps when it loads */
+#album-art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    background-color: #ffcf37;
+}
+
+/* digits all take the same width, so the time doesn't wiggle */
+#time .digit {
+    display: inline-block;
+    width: 0.6em;
+    text-align: center;
+}
+
 .left-column button, 
 .left-column a {
     background: #ffcf37;   
@@ -200,56 +223,6 @@ label {
     
     display: block;            /* ensures stacking */
     box-sizing: border-box;    /* prevents border from breaking width */
-}
-
-/* ******************* CLOCK ******************* */
-
-.clock {
-    position: relative;
-    width: 150px;
-    height: 150px;
-    border: 8px solid #000;
-    border-radius: 50%;
-    background: white;
-}
-
-/* clock hands */
-.hand {
-    position: absolute;
-    bottom: 50%;
-    left: 50%;
-    transform-origin: bottom center;
-    transform: translateX(-50%) rotate(0deg);
-}
-
-.hour {
-    width: 6px;
-    height: 37.5px;
-    background: #000;
-}
-
-.minute {
-    width: 4px;
-    height: 52.5px;
-    background: #000;
-}
-
-.second {
-    width: 2px;
-    height: 63.75px;
-    background: #de2572;
-}
-
-/* center dot */
-.center {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: #000;
-    border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
 }
 
 /* ******************* CONTENT ******************* */

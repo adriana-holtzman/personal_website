@@ -70,11 +70,11 @@ async function updateNowPlaying() {
             : `\u266B last listened to ${data.track} by ${data.artist}`;
 
         if (data.cover) {
-            albumArt.onerror = () => { albumArt.hidden = true; };
-            albumArt.onload = () => { albumArt.hidden = false; };
             albumArt.src = data.cover;
+            albumArt.alt = `cover of ${data.track}`;
         } else {
-            albumArt.hidden = true;
+            albumArt.removeAttribute("src");
+            albumArt.alt = ""; // the empty square stays, so nothing shifts
         }
     } catch (err) {
         console.error(err);
@@ -105,32 +105,9 @@ function updateTime() {
     const now = new Date();
     const timeString = now.toLocaleTimeString("en-US", options);
 
-    // get the Pittsburgh hour/minute/second (getHours() etc. always use the visitor's local time)
-    const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        hour: "numeric", minute: "numeric", second: "numeric",
-        hourCycle: "h23"
-    }).formatToParts(now);
-    const part = type => Number(parts.find(p => p.type === type).value);
-
-    const seconds = part("second");
-    const minutes = part("minute");
-    const hours = part("hour") % 12;
-
-    const secondDeg = seconds * 6; // 360 / 60
-    const minuteDeg = minutes * 6 + seconds * 0.1;
-    const hourDeg = hours * 30 + minutes * 0.5;
-
-    document.querySelector(".second").style.transform =
-        `translateX(-50%) rotate(${secondDeg}deg)`;
-
-    document.querySelector(".minute").style.transform =
-        `translateX(-50%) rotate(${minuteDeg}deg)`;
-
-    document.querySelector(".hour").style.transform =
-        `translateX(-50%) rotate(${hourDeg}deg)`;
-
-    timeElement.textContent = `\u{1F552} ${timeString} (Pittsburgh)`;
+    // each digit gets its own fixed-width box so the text doesn't wiggle every second
+    const steadyTime = timeString.replace(/\d/g, d => `<span class="digit">${d}</span>`);
+    timeElement.innerHTML = `\u{1F552} ${steadyTime} (Pittsburgh)`;
 }
 
 // Update every second
