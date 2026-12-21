@@ -43,50 +43,79 @@ buttons.forEach(button => {
 
 
 
-// DISPLAY LASTFM -------------------------------------------------
+// DISPLAY NOW PLAYING (ListenBrainz) ------------------------------
+// ListenBrainz is free and needs no API key. Covers come from the Cover Art Archive.
 
-const username = "evilcat923";
-const apiKey = "0d358011f511af9c7a3f5438631adfa3";
-
-const url = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${username}&api_key=${apiKey}&format=json&limit=1`;
+const listenbrainzUser = "adrianah";
+const listenbrainzApi = `https://api.listenbrainz.org/1/user/${listenbrainzUser}`;
 
 let lastTrackId = null;
 
+// the album cover link, if ListenBrainz knows which album the track is from
+function coverUrl(track) {
+    const mapping = track.mbid_mapping;
+    if (mapping?.caa_release_mbid && mapping?.caa_id) {
+        return `https://coverartarchive.org/release/${mapping.caa_release_mbid}/${mapping.caa_id}-250.jpg`;
+    }
+    const info = track.additional_info || {};
+    const releaseId = info.release_mbid || info.lastfm_release_mbid;
+    return releaseId ? `https://coverartarchive.org/release/${releaseId}/front-250` : null;
+}
+
+async function getLatestListen() {
+    // something playing right now?
+    const nowRes = await fetch(`${listenbrainzApi}/playing-now`);
+    if (!nowRes.ok) throw new Error(`playing-now failed: ${nowRes.status}`);
+    const now = (await nowRes.json()).payload.listens[0];
+    if (now) return { track: now.track_metadata, playingNow: true };
+
+    // otherwise the last thing listened to
+    const lastRes = await fetch(`${listenbrainzApi}/listens?count=1`);
+    if (!lastRes.ok) throw new Error(`listens failed: ${lastRes.status}`);
+    const last = (await lastRes.json()).payload.listens[0];
+    return last ? { track: last.track_metadata, playingNow: false } : null;
+}
+
 async function updateNowPlaying() {
+    const trackText = document.getElementById("track");
+    const albumArt = document.getElementById("album-art");
 
-    fetch(url)
-    .then(res => res.json())
-    .then(data => {
-        const track = data.recenttracks.track[0];
-        const artist = track.artist["#text"];
-        const name = track.name;
-        const image = track.image.find(img => img.size === "extralarge")["#text"];
+    try {
+        const latest = await getLatestListen();
+        if (!latest) return;
 
-        // build a simple ID to detect change
-        const trackId = `${track.artist["#text"]}-${track.name}`;
+        const { track, playingNow } = latest;
+        const name = track.track_name;
+        const artist = track.artist_name;
 
-        if (trackId === lastTrackId) return; // no change
-
+        const trackId = `${artist}-${name}-${playingNow}`;
+        if (trackId === lastTrackId) return; // no change, don't touch the page
         lastTrackId = trackId;
 
-        // Detect if it’s currently playing
-        const nowPlayingText = track["@attr"]?.nowplaying 
+        trackText.textContent = playingNow
             ? `\u266B listening to ${name} by ${artist}`
             : `\u266B last listened to ${name} by ${artist}`;
 
-        document.getElementById("track").textContent = nowPlayingText;
-
-        document.getElementById("album-art").src = image || "fallback.jpg";
-    })
-
-    .catch(err => {
+        const cover = coverUrl(track);
+        if (cover) {
+            albumArt.onerror = () => { albumArt.hidden = true; }; // no cover in the archive
+            albumArt.onload = () => { albumArt.hidden = false; };
+            albumArt.src = cover;
+        } else {
+            albumArt.hidden = true;
+        }
+    } catch (err) {
         console.error(err);
-        document.getElementById("now-playing").textContent = "\u266B listening to: [could not load track]";
-    });
+        // keep showing the last track if one already loaded; only show the error at the start
+        if (lastTrackId === null) {
+            trackText.textContent = "\u266B listening to: [could not load track]";
+        }
+    }
 }
 
-// poll every 10 seconds
-setInterval(updateNowPlaying, 10000);
+// load right away, then check every 30 seconds
+updateNowPlaying();
+setInterval(updateNowPlaying, 30000);
 
 // DISPLAY CURRENT TIME ---------------------------------------------------------
 
@@ -94,7 +123,7 @@ const timeElement = document.getElementById("time");
 
 function updateTime() {
     const options = {
-        timeZone: "Europe/Zurich", // IANA naming
+        timeZone: "America/New_York", // IANA naming
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
@@ -104,9 +133,17 @@ function updateTime() {
     const now = new Date();
     const timeString = now.toLocaleTimeString("en-US", options);
 
-    const seconds = now.getSeconds("en-US", options);
-    const minutes = now.getMinutes("en-US", options);
-    const hours = now.getHours("en-US", options) % 12;
+    // get the Pittsburgh hour/minute/second (getHours() etc. always use the visitor's local time)
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        hour: "numeric", minute: "numeric", second: "numeric",
+        hourCycle: "h23"
+    }).formatToParts(now);
+    const part = type => Number(parts.find(p => p.type === type).value);
+
+    const seconds = part("second");
+    const minutes = part("minute");
+    const hours = part("hour") % 12;
 
     const secondDeg = seconds * 6; // 360 / 60
     const minuteDeg = minutes * 6 + seconds * 0.1;
@@ -121,7 +158,7 @@ function updateTime() {
     document.querySelector(".hour").style.transform =
         `translateX(-50%) rotate(${hourDeg}deg)`;
 
-    timeElement.textContent = `\u{1F552} ${timeString} (Swiss)`;
+    timeElement.textContent = `\u{1F552} ${timeString} (Pittsburgh)`;
 }
 
 // Update every second
@@ -219,19 +256,19 @@ async function loadPost(filename) {
 
 const imageGroups = {
     visual: [
-        "img/visual-art-consumed/monet.PNG",
-        "img/visual-art-consumed/roulin.PNG",
-        "img/visual-art-consumed/sunday-in-the-park.PNG",
-        "img/visual-art-consumed/picasso.PNG",
-        "img/visual-art-consumed/netherlands.PNG",
-        "img/visual-art-consumed/woman-newspaper.PNG",
-        "img/visual-art-consumed/spanish-woman.PNG",
-        "img/visual-art-consumed/mary-lamb.PNG",
-        "img/visual-art-consumed/peabody-essex.PNG",
-        "img/visual-art-consumed/boy-on-horned-animal.PNG",
-        "img/visual-art-consumed/IMG_7989.PNG",
-        "img/visual-art-consumed/IMG_7987.PNG",
-        "img/visual-art-consumed/IMG_7986.PNG"
+        "img/visual-art-consumed/monet.jpg",
+        "img/visual-art-consumed/roulin.jpg",
+        "img/visual-art-consumed/sunday-in-the-park.jpg",
+        "img/visual-art-consumed/picasso.jpg",
+        "img/visual-art-consumed/netherlands.jpg",
+        "img/visual-art-consumed/woman-newspaper.jpg",
+        "img/visual-art-consumed/spanish-woman.jpg",
+        "img/visual-art-consumed/mary-lamb.jpg",
+        "img/visual-art-consumed/peabody-essex.jpg",
+        "img/visual-art-consumed/boy-on-horned-animal.jpg",
+        "img/visual-art-consumed/IMG_7989.jpg",
+        "img/visual-art-consumed/IMG_7987.jpg",
+        "img/visual-art-consumed/IMG_7986.jpg"
     ]
     // Add more topics and images here as needed
 };
