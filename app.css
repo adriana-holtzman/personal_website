@@ -252,6 +252,17 @@ label {
     max-width: 100%;
 }
 
+/* ******************* HOME (photo) ******************* */
+
+/* photos side by side, all the same height so they line up */
+.snapshot {
+    height: 195px;
+    width: auto;
+    border-radius: 12px;
+    margin: 0 8px 8px 0;
+    vertical-align: top;
+}
+
 /* ******************* HOME (links) ******************* */
 
 .home-links a {
@@ -512,11 +523,6 @@ body.animate-drawer .left-column {
     bottom: 5px;
     border-left: 2px dotted #de257299;
 }
-
-/* a little scatter, like stubs kept in a pile */
-.tickets li:nth-child(3n+1) { transform: rotate(-1.5deg); }
-.tickets li:nth-child(3n+2) { transform: rotate(1deg); }
-.tickets li:nth-child(3n)   { transform: rotate(-0.5deg); }
 
 .ticket-year {
     font-size: 0.65em;
