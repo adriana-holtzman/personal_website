@@ -14,9 +14,9 @@ I made this website to display and discuss some things I make and like.
 
 ### To do.
 
-- how to organize the consume page: photo gallery based (how to include text?) or table based (how to include images?)
-- make menu-bar images look nicer
-- make the website usable on mobile
+- Scan my calico critters
+- Add favorite photos I have taken as photography project
+- Make the website usable on mobile
 
 ### Links that helped me build this site. (Thanks!)
 
