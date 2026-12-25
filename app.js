@@ -350,6 +350,12 @@ function parseProject(slug, md) {
             .map(([key, value]) => ({ ends: key.split("-"), value: Number(value) })),
         intro,
         body,
+        // captions: on  shows each picture's [caption] under it (off by default)
+        captions: /^(on|yes|true)$/i.test(meta.captions || ""),
+        // filters: city, nature | europe, north america   one row of buttons per group
+        filters: (meta.filters || "").split("|")
+            .map(group => group.split(",").map(t => t.trim().toLowerCase()).filter(Boolean))
+            .filter(group => group.length),
     };
 }
 
@@ -643,19 +649,59 @@ function openProject(project) {
             <div class="project-media">${marked.parse(project.body)}</div>
         </article>`;
 
-    showMedia(content.querySelector(".project-media"));
+    const media = content.querySelector(".project-media");
+    showMedia(media, project.captions);
+    if (project.filters.length) addPhotoFilters(media, project.filters);
     content.scrollTop = 0;
+}
+
+// rows of buttons above the pictures, one row per group (e.g. city/nature, then
+// continents). pick one per row, or none for all; rows combine (nature + europe).
+// a tag written with a * in front (*best of) starts out selected
+function addPhotoFilters(media, starredGroups) {
+    const groups = starredGroups.map(tags => tags.map(tag => tag.replace(/^\*\s*/, "")));
+    const chosen = starredGroups.map(tags => {
+        const starred = tags.find(tag => tag.startsWith("*"));
+        return starred ? starred.replace(/^\*\s*/, "") : null;
+    });
+    const bar = document.createElement("div");
+    bar.className = "photo-filters";
+    bar.innerHTML = groups.map((tags, row) => `
+        <div class="photo-filter-row">${tags.map(tag =>
+            `<button data-row="${row}" data-tag="${tag}">${tag}</button>`).join("")}</div>`).join("");
+    media.before(bar);
+
+    function apply() {
+        bar.querySelectorAll("button").forEach(b =>
+            b.classList.toggle("active", chosen[b.dataset.row] === b.dataset.tag));
+        media.querySelectorAll("figure").forEach(figure => {
+            const tags = (figure.dataset.tags || "").split(",");
+            figure.hidden = chosen.some(tag => tag && !tags.includes(tag));
+        });
+    }
+
+    bar.addEventListener("click", e => {
+        const button = e.target.closest("button");
+        if (!button) return;
+        const row = Number(button.dataset.row);
+        chosen[row] = chosen[row] === button.dataset.tag ? null : button.dataset.tag;   // click again to clear
+        apply();
+    });
+    apply();   // start with the starred filters on
 }
 
 // turn the markdown images in a project into big figures: ![](file) becomes a
 // picture, an audio player (.mp3 .wav .m4a .ogg) or a video (.mp4 .mov .webm).
-// no captions: the alt text in [ ] is only for screen readers
+// ![caption](file "tag, tag"): the caption shows only if the project has
+// captions: on (otherwise it's just for screen readers); the tags are for filters
 const AUDIO_FILE = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;
 const VIDEO_FILE = /\.(mp4|mov|webm|m4v)$/i;
 
-function showMedia(container) {
+function showMedia(container, captions = false) {
     container.querySelectorAll("img").forEach(img => {
         const src = img.getAttribute("src");
+        const caption = img.getAttribute("alt") || "";
+        const tags = (img.getAttribute("title") || "").split(",").map(t => t.trim().toLowerCase()).filter(Boolean);
         let media;
         if (AUDIO_FILE.test(src)) {
             media = document.createElement("audio");
@@ -668,12 +714,19 @@ function showMedia(container) {
             media.preload = "metadata";
         } else {
             media = img.cloneNode();
+            media.removeAttribute("title");   // tags, not a tooltip
             media.loading = "lazy";
         }
         media.src = src;
 
         const figure = document.createElement("figure");
         figure.append(media);
+        if (tags.length) figure.dataset.tags = tags.join(",");
+        if (captions && caption) {
+            const figcaption = document.createElement("figcaption");
+            figcaption.textContent = caption;
+            figure.append(figcaption);
+        }
 
         // a paragraph holding only media gets replaced by the figures themselves
         const paragraph = img.closest("p");

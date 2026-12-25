@@ -233,10 +233,10 @@ label {
 
 
 .content {
-    height: 77%;              /* needs a unit */
+    height: calc(100vh - 140px);   /* down to the bottom of the screen: below the 130px menu, minus its 5px margins */
     flex: 1;                  /* fill whatever space the left column leaves */
     min-width: 600px;
-    padding: 10px;    
+    padding: 10px 10px 80px;   /* extra room at the bottom so the end of a page isn't flush with the screen edge */
     margin:5px;
     
     display: block;            /* ensures stacking */
@@ -244,8 +244,7 @@ label {
 
     overflow-y: auto;
 
-    /* no background: the content sits right on the page */
-    border-radius: 30px;
+    /* no background and square corners: the content sits right on the page */
 }
 
 .content img {
@@ -261,6 +260,14 @@ label {
     border-radius: 12px;
     margin: 0 8px 8px 0;
     vertical-align: top;
+}
+
+/* the little figures, all the same height in a row that wraps */
+.inventory img {
+    height: 100px;
+    width: auto;
+    margin: 0 2px 6px 0;
+    vertical-align: bottom;
 }
 
 /* ******************* HOME (links) ******************* */
@@ -779,6 +786,37 @@ body.animate-drawer .left-column {
 
 .project-media figure {
     margin: 0 0 8px;
+}
+
+.project-media figcaption {
+    margin: 4px 0 6px;
+    font-size: 0.8em;
+    color: #000fb0;
+}
+
+/* filter buttons above the pictures (photography) */
+.photo-filters {
+    margin-bottom: 14px;
+}
+
+.photo-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.photo-filter-row button {
+    padding: 2px 12px;
+    border-radius: 20px;
+    border: 1px solid #000fb0;
+    font-size: 0.85em;
+}
+
+.photo-filter-row button.active {
+    background: #de2572;
+    border-color: #de2572;
+    color: #fff;
 }
 
 .project-media img,
