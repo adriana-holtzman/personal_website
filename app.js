@@ -10,7 +10,7 @@ async function loadPage(page) {
     const md = await response.text();
     content.innerHTML = marked.parse(md);
 
-    if (page === "blog") loadBlogList();
+    if (page === "blog") { loadBlogList(); loadRankingsList(); }
     else if (page === "create") loadProjectsMap();
     else if (page === "consume") {
         makeChart(content);
@@ -310,6 +310,98 @@ async function loadPost(filename) {
       </article>
       <div class="signature">♡ adriana</div>
     `;
+
+}
+
+// RANKINGS -------------------------------------------------------------------
+// each ranking is rankings/<name>.md (listed in rankings/rankings.json): a header
+// naming its aspects, then one "## entry" block each with a rating out of 10 per
+// aspect. the score is the average; entries are ranked by it. an entry with
+// "reference: yes" (pigeon bagel) is shown in pink, without a rank.
+
+function parseRanking(md) {
+    const meta = {};
+    const header = md.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (header) {
+        for (const line of header[1].split("\n")) {
+            const colon = line.indexOf(":");
+            if (colon > 0) meta[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
+        }
+        md = md.slice(header[0].length);
+    }
+    const aspects = (meta.aspects || "").split(",").map(a => a.trim().toLowerCase()).filter(Boolean);
+    md = md.replace(/<!--[\s\S]*?-->/g, "");
+
+    const entries = md.split(/^## /m).slice(1).map(block => {
+        const [nameLine, ...lines] = block.split("\n");
+        const entry = { name: nameLine.trim(), ratings: {} };
+        for (const line of lines) {
+            const colon = line.indexOf(":");
+            if (colon < 0) continue;
+            const key = line.slice(0, colon).trim().toLowerCase();
+            const value = line.slice(colon + 1).trim();
+            if (aspects.includes(key)) {
+                if (value !== "" && !isNaN(value)) entry.ratings[key] = Number(value);
+            } else {
+                entry[key] = value;
+            }
+        }
+        const given = Object.values(entry.ratings);
+        entry.score = given.length ? given.reduce((a, b) => a + b, 0) / given.length : null;
+        entry.reference = /^(yes|true|on)$/i.test(entry.reference || "");
+        return entry;
+    });
+    return { title: meta.title || "ranking", aspects, entries };
+}
+
+async function loadRankingsList() {
+    const list = document.getElementById("rankings-list");
+    if (!list) return;
+    const names = await (await fetch("rankings/rankings.json")).json();
+    const titles = await Promise.all(names.map(async name =>
+        parseRanking(await (await fetch(`rankings/${name}.md`)).text()).title));
+    list.innerHTML = names.map((name, i) => `
+        <div class="blog-preview"><p><button onclick="loadRanking('${name}')">${titles[i]}</button></p></div>`).join("");
+}
+
+async function loadRanking(name) {
+    const { title, aspects, entries } = parseRanking(await (await fetch(`rankings/${name}.md`)).text());
+
+    // best score first; entries with no ratings yet go last
+    entries.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+    // ranks like 1, 1, 3: tied scores share a rank (the reference doesn't take one)
+    let count = 0, rank = 0, lastScore;
+    const rankOf = entry => {
+        count++;
+        const shown = entry.score === null ? null : entry.score.toFixed(1);   // tie if they look the same
+        if (shown !== lastScore) { rank = count; lastScore = shown; }
+        return rank;
+    };
+    const rows = entries.map(entry => `
+        <tr class="${entry.reference ? "ranking-reference" : ""}">
+            <td>${entry.reference ? "ref" : rankOf(entry)}</td>
+            <td>${entry.name}</td>
+            <td>${entry.got || ""}</td>
+            ${aspects.map(a => `<td class="ranking-num">${entry.ratings[a] ?? "–"}</td>`).join("")}
+            <td class="ranking-num ranking-score">${entry.score === null ? "–" : entry.score.toFixed(1)}</td>
+            <td>${entry.notes || ""}</td>
+            <td>${entry.photo ? `<img src="${entry.photo}" alt="">` : ""}</td>
+        </tr>`).join("");
+
+    content.innerHTML = `
+      <button onclick="loadPage('blog')">← Back</button>
+      <article class="blog-post">
+        <h1>${title}</h1>
+        <table class="ranking-table">
+            <thead><tr>
+                <th>rank</th><th>name</th><th>what i got</th>
+                ${aspects.map(a => `<th class="ranking-num">${a}</th>`).join("")}
+                <th class="ranking-num">score</th><th>notes</th><th>photo</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+      </article>`;
+    content.scrollTop = 0;
 }
 
 // MAKES: PROJECTS IN 3D ---------------------------------------------------------

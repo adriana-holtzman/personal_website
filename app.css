@@ -29,7 +29,8 @@ body {
     /* gap: 10px;           */
     align-items: flex-start;
 
-    height: 100%;
+    height: calc(100% - 130px);   /* exactly the window below the menu, so nothing slides under it */
+    margin-bottom: 0;
     overflow: hidden;
 
     font-family: "Absans";
@@ -391,6 +392,44 @@ body.animate-drawer .left-column {
 }
   
 .blog-figure img,
+/* tables in posts (e.g. rankings): blue lines like the likes page */
+.blog-post table {
+    border-collapse: collapse;
+    margin: 16px 0;
+}
+
+.blog-post th,
+.blog-post td {
+    padding: 6px 22px 6px 0;
+    border-bottom: 1px solid #000fb0;
+    text-align: left;
+    vertical-align: top;
+}
+
+/* rankings: the score stands out, the reference in pink */
+.ranking-table .ranking-score {
+    font-weight: bold;
+    color: #de2572;
+}
+
+.ranking-table tr.ranking-reference td {
+    color: #de2572;
+    background: #ff4e9822;
+}
+
+/* a photo inside a table cell stays small */
+.blog-post td img {
+    width: 120px;
+    max-height: none;
+    border-radius: 8px;
+}
+
+.blog-post th {
+    color: #de2572;
+    font-weight: normal;
+    border-bottom-width: 2px;
+}
+
 .blog-post img {
     max-height:600px;
     max-width: 100%;

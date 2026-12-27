@@ -5,3 +5,7 @@ Welcome to my blog! I am planning to use this blog to write about my travels and
 </div>
 
 <div id="blog-list"></div>
+
+### rankings
+
+<div id="rankings-list"></div>
