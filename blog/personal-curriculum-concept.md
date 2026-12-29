@@ -1,4 +1,4 @@
-# A personal curriculum for winter break
+# A personal curriculum for winter break 2025-2026
 
 I keep seeing online that people are developing their own personal curriculums to structure their 
 goals going into the new year. I like this idea! So here is a draft of my 2026 personal curriculum. 

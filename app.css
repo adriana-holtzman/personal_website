@@ -371,6 +371,27 @@ body.animate-drawer .left-column {
     counter-reset: figure;
 }
 
+/* a post sits in the same centered 640px column as the project pages */
+.post-column {
+    width: min(100%, 640px);
+    margin: 16px auto 0;
+}
+
+/* back arrow on the left, date on the right, in one row */
+.post-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.post-top .project-back {
+    margin-bottom: 0;
+}
+
+.post-date {
+    color: #000fb0;
+}
+
 .blog-header {
     border-bottom: 2px dotted #de2572;
     padding-bottom: 0px;

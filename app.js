@@ -301,14 +301,23 @@ async function loadPost(filename) {
     const md = await res.text();
   
     const html = marked.parse(md);
+
+    // the date comes from blog/posts.json
+    const posts = await (await fetch("blog/posts.json")).json();
+    const date = posts.find(p => p.id === filename)?.date || "";
   
+    // same centered column as the project pages
     content.innerHTML = `
-      <button onclick="loadPage('blog')">← Back</button>
-      
-      <article class="blog-post">
-        ${html}
-      </article>
-      <div class="signature">♡ adriana</div>
+      <div class="post-column">
+        <div class="post-top">
+          <button class="project-back" onclick="loadPage('blog')">← Back</button>
+          <span class="post-date">${date}</span>
+        </div>
+        <article class="blog-post">
+          ${html}
+        </article>
+        <div class="signature">♡ Adriana</div>
+      </div>
     `;
 
 }
