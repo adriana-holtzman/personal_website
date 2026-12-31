@@ -32,7 +32,7 @@ texture: 10
 bagel: 10
 schmear: 10
 flavor: 10
-notes: best place ever. bagels. coffee. bakery. merch.
+notes: Best place ever. Bagels. Coffee. Bakery. Merch.
 photo: img/bagel/pigeon.jpeg
 
 ## kupel's bakery
@@ -42,5 +42,16 @@ texture: 9
 bagel: 10
 schmear: 4
 flavor: 7
-notes: cute place, good bagels, many options, but the strawberry schmear did not taste entirely natural. will return for a savory bagel.
+notes: Cute place, good bagels, many options, but the strawberry schmear did not taste entirely natural. will return for a savory bagel.
 photo: img/bagel/kupels.jpeg
+
+## black sheep bagel cafe
+got: sesame, strawberry
+store vibe: 9
+texture: 10
+bagel: 10
+schmear: 10
+flavor: 10
+notes: WONDERFUL STRAWBERRY CREAM CHEESE! PIECES OF STRAWBERRIES INSIDE! Soft-ish bagel. Great spot.
+photo: img/bagel/black-sheep.jpeg
+
